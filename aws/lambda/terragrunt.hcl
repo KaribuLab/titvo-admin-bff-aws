@@ -95,11 +95,17 @@ inputs = {
           "${dependency.parameters.outputs.parameters["${local.base_path}/infra/dynamo/user-table-arn"]}/index/EmailIndex"
         ]
       },
+      # `session`: the BFF is the browser-facing login path, so it needs the
+      # full DynamoSessionRepository surface — create on login (PutItem),
+      # session-guard read (GetItem), TTL refresh (UpdateItem) and delete on
+      # logout (DeleteItem).
       {
         "Effect" : "Allow",
         "Action" : [
           "dynamodb:GetItem",
-          "dynamodb:UpdateItem"
+          "dynamodb:PutItem",
+          "dynamodb:UpdateItem",
+          "dynamodb:DeleteItem"
         ],
         "Resource" : [
           dependency.parameters.outputs.parameters["${local.base_path}/infra/dynamo/session-table-arn"]
