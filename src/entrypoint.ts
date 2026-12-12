@@ -7,6 +7,7 @@ import { AppModule } from './app.module'
 import { SessionGuardService } from './infrastructure/auth/session-guard.service'
 import { withAuthGuard } from './infrastructure/auth/with-auth-guard'
 import { resolveRoute } from './utils/routes'
+import { resolveRequestTarget } from './utils/request'
 import { jsonResponse } from './utils/http-responses'
 import { handleHealth } from './infrastructure/health/health.handler'
 import { handleLogin } from './infrastructure/auth/login.handler'
@@ -69,9 +70,18 @@ const createUserUseCase = app.get(CreateUserUseCase)
 const updateUserUseCase = app.get(UpdateUserUseCase)
 
 export const handler: APIGatewayProxyHandlerV2 = async (event: APIGatewayProxyEventV2, context: Context, callback: APIGatewayProxyCallbackV2): Promise<ReturnType<typeof jsonResponse>> => {
-  logger.debug(`Received event: ${event.rawPath}`)
+  // API Gateway delivers payload format 1.0 in AWS while the local dev
+  // server builds 2.0 events — see utils/request.ts.
+  const target = resolveRequestTarget(event)
 
-  const resolved = resolveRoute(event.requestContext.http.method, event.rawPath)
+  if (target === undefined) {
+    logger.warn('Received an event that is not an HTTP request')
+    return jsonResponse(400, { error: 'bad_request' })
+  }
+
+  logger.debug(`Received event: ${target.method} ${target.path}`)
+
+  const resolved = resolveRoute(target.method, target.path)
 
   if (resolved === undefined) {
     return jsonResponse(404, { error: 'not_found' })
