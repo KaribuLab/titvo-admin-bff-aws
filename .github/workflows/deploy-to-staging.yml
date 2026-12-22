@@ -1,0 +1,19 @@
+# Deploys the admin BFF to the staging environment (us-east-1) on every push to the staging branch.
+# It reuses deploy-to-aws.yml with the "staging" GitHub environment, whose variables define the
+# target (AWS_REGION=us-east-1, AWS_STAGE=staging, same OIDC role as production).
+name: Deploy admin BFF to staging
+
+on:
+  push:
+    branches: [staging]
+
+permissions: {}
+
+jobs:
+  deploy:
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy-to-aws.yml
+    with:
+      environment: staging

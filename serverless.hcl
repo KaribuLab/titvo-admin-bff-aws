@@ -10,6 +10,9 @@ locals {
     localstack = {
       name = "Localstack"
     },
+    staging = {
+      name = "Staging"
+    },
     prod = {
       name = "Production"
     }
