@@ -24,6 +24,7 @@ describe('conventional Lambda deployment', () => {
     expect(Object.keys(workflow.on)).toEqual(['workflow_dispatch', 'workflow_call'])
     expect(workflow.on.workflow_dispatch.inputs.environment).toMatchObject({ required: true, type: 'environment' })
     expect(workflow.on.workflow_call.inputs.environment).toMatchObject({ required: true, type: 'string' })
+    expect(workflow.on.workflow_call.secrets).toEqual({ AWS_ACCOUNT_ID: { required: true }, AWS_ROLE_ARN: { required: true } })
     expect(workflow.permissions).toEqual({})
     expect(job.permissions).toEqual({ contents: 'read', 'id-token': 'write' })
     expect(job.environment).toBe('${{ inputs.environment }}')
@@ -120,8 +121,12 @@ describe('staging deployment caller', () => {
     expect(staging.jobs.deploy).toEqual({
       permissions: { contents: 'read', 'id-token': 'write' },
       uses: './.github/workflows/deploy-to-aws.yml',
-      with: { environment: 'staging' }
+      with: { environment: 'staging' },
+      secrets: {
+        AWS_ACCOUNT_ID: '${{ secrets.AWS_ACCOUNT_ID }}',
+        AWS_ROLE_ARN: '${{ secrets.AWS_ROLE_ARN }}'
+      }
     })
-    expect(JSON.stringify(staging)).not.toMatch(/AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY|secrets/)
+    expect(JSON.stringify(staging)).not.toMatch(/AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY|inherit/)
   })
 })

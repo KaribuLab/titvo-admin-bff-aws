@@ -15,6 +15,12 @@ on:
         description: GitHub environment with approved AWS target configuration
         required: true
         type: string
+    # Environment secrets must be passed by the caller even though they only exist in the environment.
+    secrets:
+      AWS_ACCOUNT_ID:
+        required: true
+      AWS_ROLE_ARN:
+        required: true
 
 permissions: {}
 

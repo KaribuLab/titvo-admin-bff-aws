@@ -17,3 +17,6 @@ jobs:
     uses: ./.github/workflows/deploy-to-aws.yml
     with:
       environment: staging
+    secrets:
+      AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
