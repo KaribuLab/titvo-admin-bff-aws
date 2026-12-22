@@ -4,6 +4,15 @@ Use **Actions → Deploy conventional BFF to AWS → Run workflow** only after t
 prerequisites below are reviewed. This deploys the existing `aws/` Terragrunt
 stack, not the Web Functions pilot. Adding this workflow does not deploy anything.
 
+## Staging (automatic)
+
+`deploy-to-staging.yml` runs on every push to the `staging` branch and calls this
+same workflow (`workflow_call`) with the `staging` GitHub Environment. Configure
+that environment with the variables `AWS_REGION=us-east-1` and `AWS_STAGE=staging`
+and the secrets `AWS_ACCOUNT_ID` and `AWS_ROLE_ARN` (OIDC role), and restrict its deployment
+branches to `staging`. All validation, the account guard and the STS identity
+check below apply unchanged; only the trigger differs. Production stays manual.
+
 ## Configure once, before dispatch
 
 Create a GitHub Environment for each approved target. Enable required reviewers
@@ -17,7 +26,7 @@ Set these environment variables and secrets in GitHub Settings → Environments:
 | Name | Kind | Required value |
 | --- | --- | --- |
 | `AWS_REGION` | Variable | Explicit AWS region used by the existing infrastructure |
-| `AWS_STAGE` | Variable | `prod` or `test`; no implicit production or localstack fallback |
+| `AWS_STAGE` | Variable | `prod`, `staging` or `test`; no implicit production or localstack fallback |
 | `AWS_ACCOUNT_ID` | Secret | Expected 12-digit account, including any leading zeroes |
 | `AWS_ROLE_ARN` | Secret | Deployment role ARN in that same account |
 

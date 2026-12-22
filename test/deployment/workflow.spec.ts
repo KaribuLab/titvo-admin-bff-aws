@@ -19,10 +19,11 @@ const shell = (script: string, env = config) => spawnSync('bash', ['-euo', 'pipe
   encoding: 'utf8', env: { PATH: process.env.PATH, ...env }
 })
 
-describe('manual conventional Lambda deployment', () => {
-  it('is manual only, protected, serialized and job-scoped OIDC', () => {
-    expect(Object.keys(workflow.on)).toEqual(['workflow_dispatch'])
+describe('conventional Lambda deployment', () => {
+  it('runs manually or from the staging caller, protected, serialized and job-scoped OIDC', () => {
+    expect(Object.keys(workflow.on)).toEqual(['workflow_dispatch', 'workflow_call'])
     expect(workflow.on.workflow_dispatch.inputs.environment).toMatchObject({ required: true, type: 'environment' })
+    expect(workflow.on.workflow_call.inputs.environment).toMatchObject({ required: true, type: 'string' })
     expect(workflow.permissions).toEqual({})
     expect(job.permissions).toEqual({ contents: 'read', 'id-token': 'write' })
     expect(job.environment).toBe('${{ inputs.environment }}')
@@ -67,7 +68,7 @@ describe('manual conventional Lambda deployment', () => {
   }
 
   for (const [key, value] of [
-    ['AWS_ACCOUNT_ID', '123'], ['AWS_STAGE', 'localstack'], ['AWS_REGION', ''],
+    ['AWS_ACCOUNT_ID', '123'], ['AWS_STAGE', 'localstack'], ['AWS_STAGE', 'local'], ['AWS_REGION', ''],
     ['AWS_ROLE_ARN', 'arn:aws:iam::999999999999:role/deploy']
   ]) {
     it(`rejects invalid ${key} without proceeding`, () => {
@@ -78,6 +79,11 @@ describe('manual conventional Lambda deployment', () => {
         ? 'Missing required configuration: AWS_REGION\n' : `Invalid configuration: ${key}\n`)
     })
   }
+
+  it('accepts the staging stage', () => {
+    const result = shell(named('Validate target configuration').run, { ...config, AWS_REGION: 'us-east-1', AWS_STAGE: 'staging' })
+    expect([result.status, result.stdout, result.stderr]).toEqual([0, '', ''])
+  })
 
   it('accepts an explicit valid target without output', () => {
     const result = shell(named('Validate target configuration').run)
@@ -98,5 +104,24 @@ describe('manual conventional Lambda deployment', () => {
     const result = shell('aws() { [[ "$*" == "sts get-caller-identity --query Account --output text" ]] || return 2; printf 123456789012; }\n' +
       named('Verify AWS account').run)
     expect([result.status, result.stdout, result.stderr]).toEqual([0, '', ''])
+  })
+})
+
+describe('staging deployment caller', () => {
+  const stagingPath = resolve('.github/workflows/deploy-to-staging.yml')
+  const staging = existsSync(stagingPath) ? parse(readFileSync(stagingPath, 'utf8')) : { on: {}, jobs: {} }
+
+  it('runs only on pushes to the staging branch', () => {
+    expect(staging.on).toEqual({ push: { branches: ['staging'] } })
+  })
+
+  it('reuses the production workflow with the staging GitHub environment', () => {
+    expect(staging.permissions).toEqual({})
+    expect(staging.jobs.deploy).toEqual({
+      permissions: { contents: 'read', 'id-token': 'write' },
+      uses: './.github/workflows/deploy-to-aws.yml',
+      with: { environment: 'staging' }
+    })
+    expect(JSON.stringify(staging)).not.toMatch(/AWS_ACCESS_KEY_ID|AWS_SECRET_ACCESS_KEY|secrets/)
   })
 })

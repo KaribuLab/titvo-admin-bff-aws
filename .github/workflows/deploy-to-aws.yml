@@ -7,6 +7,14 @@ on:
         description: GitHub environment with approved AWS target configuration
         required: true
         type: environment
+  # Called by deploy-to-staging.yml on pushes to the staging branch. The environment still
+  # comes from GitHub (approval rules and AWS target variables), never from the caller's code.
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub environment with approved AWS target configuration
+        required: true
+        type: string
 
 permissions: {}
 
@@ -42,7 +50,7 @@ jobs:
           invalid() { echo "Invalid configuration: $1" >&2; exit 1; }
           [[ "$AWS_ACCOUNT_ID" =~ ^[0-9]{12}$ ]] || invalid AWS_ACCOUNT_ID
           [[ "$AWS_REGION" =~ ^[a-z]{2}(-[a-z]+)+-[0-9]+$ ]] || invalid AWS_REGION
-          [[ "$AWS_STAGE" == prod || "$AWS_STAGE" == test ]] || invalid AWS_STAGE
+          [[ "$AWS_STAGE" == prod || "$AWS_STAGE" == staging || "$AWS_STAGE" == test ]] || invalid AWS_STAGE
           [[ "$AWS_ROLE_ARN" =~ ^arn:(aws|aws-us-gov|aws-cn):iam::${AWS_ACCOUNT_ID}:role/[A-Za-z0-9_+=,.@/-]+$ ]] || invalid AWS_ROLE_ARN
 
       - name: Checkout
